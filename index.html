@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy Birthday Ghado</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+
+<style>
+  body {
+    margin: 0;
+    background-color: #111;
+    overflow: hidden;
+    font-family: 'Press Start 2P', cursive;
+  }
+  canvas {
+    position: fixed;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+
+<script>
+// Canvas setup
+const canvas = document.getElementById('confetti');
+const ctx = canvas.getContext('2d');
+function resize(){canvas.width=innerWidth; canvas.height=innerHeight;}
+window.addEventListener('resize', resize);
+resize();
+
+// ====== Confetti ======
+let confetti = [];
+function rand(a,b){return Math.random()*(b-a)+a;}
+for(let i=0;i<150;i++){
+  confetti.push({
+    x:rand(0,canvas.width),
+    y:rand(-canvas.height,0),
+    r:rand(2,6),
+    d:rand(2,8),
+    color:`hsl(${rand(0,360)},90%,60%)`,
+    tilt:rand(-10,10),
+    tiltAngle:0,
+    tiltInc:rand(0.05,0.12)
+  });
+}
+// ====== Balloons ======
+let balloons = [];
+for(let i=0;i<20;i++){
+    balloons.push({
+        x: rand(0, canvas.width),
+        y: rand(-canvas.height, canvas.height + 200),
+        r: rand(10, 18), // حجم البالون
+        color: `hsl(${rand(0,360)},80%,70%)`,
+        speed: rand(1,3)
+    });
+};
+// ====== Scrolling Text + Cake ======
+let scroll = {
+    x: canvas.width, // البداية من اليمين
+    y: canvas.height/2 + 20,
+    speed: 2,
+    text: "HAPPY BIRTHDAY GHADO 21",
+    cakeWidth: 10,
+    cakeHeight: 8,
+    cakeSize: 15,
+    angle: 0
+};
+
+const cakeColors = ['#ff6666','#ff99cc','#fff0ff'];
+
+// رسم الكيكة + شموع مع لهب
+function drawCake(x, y){
+    // كيكة بيكسلية
+    for(let i=0;i<scroll.cakeWidth;i++){
+        for(let j=0;j<scroll.cakeHeight;j++){
+            let color = cakeColors[1];
+            if(j===0) color = cakeColors[0]; // قاعدة
+            if(Math.random()<0.1) color = cakeColors[2]; // توهج
+            ctx.fillStyle = color;
+            ctx.fillRect(
+                x + i*scroll.cakeSize + Math.sin(scroll.angle)*3,
+                y + j*scroll.cakeSize,
+                scroll.cakeSize,
+                scroll.cakeSize
+            );
+        }
+    }
+
+    // شموع متصلة بالكيكة
+    const candlePositions = [
+        x + 2*scroll.cakeSize,
+        x + 6*scroll.cakeSize,
+        x + 10*scroll.cakeSize
+    ];
+
+    candlePositions.forEach(px => {
+        // جسم الشمعة
+        ctx.fillStyle = '#ffff66';
+        ctx.fillRect(px, y - scroll.cakeSize*2, scroll.cakeSize/2, scroll.cakeSize*2);
+
+        // لهب الشمعة
+        const flameHeight = scroll.cakeSize + Math.sin(Date.now()/100 + px)*3; // حركة متذبذبة
+        const gradient = ctx.createRadialGradient(px + scroll.cakeSize/4, y - scroll.cakeSize*2 -flameHeight/2, 1, px+scroll.cakeSize/4, y - scroll.cakeSize*2 -flameHeight/2, flameHeight);
+        gradient.addColorStop(0, 'yellow');
+        gradient.addColorStop(0.5, 'orange');
+        gradient.addColorStop(1, 'rgba(255,100,0,0)');
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.arc(px+2, y - 22 - flameHeight/2, flameHeight/2, 0, Math.PI*2);
+        ctx.fill();
+    });
+}
+
+// ====== Animation ======
+function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    // النص
+    ctx.fillStyle = '#00bfff';
+    ctx.font = '64px "Press Start 2P"';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(scroll.text, scroll.x, scroll.y);
+
+    // الكيكة + شموع + لهب
+    drawCake(scroll.x + ctx.measureText(scroll.text).width + 20, scroll.y - scroll.cakeHeight*scroll.cakeSize/2);
+
+    // تحريك النص + الكيكة
+    scroll.x -= scroll.speed;
+    scroll.angle += 0.05;
+
+    // القصاصات
+    confetti.forEach((c,i)=>{
+        ctx.beginPath();
+        ctx.lineWidth=c.r;
+        ctx.strokeStyle=c.color;
+        ctx.moveTo(c.x+c.tilt+c.r/2, c.y);
+        ctx.lineTo(c.x+c.tilt, c.y+c.tilt+c.r/2);
+        ctx.stroke();
+        c.tiltAngle += c.tiltInc;
+        c.y += (Math.cos(c.d)+1 + c.r/2)/2;
+        c.tilt=Math.sin(c.tiltAngle-i/3)*15;
+        if(c.y>canvas.height){c.y=-10;c.x=rand(0,canvas.width);}
+    });
+    // ====== Balloons ======
+balloons.forEach(b => {
+    // خيط البالون
+    ctx.strokeStyle = '#aaa';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(b.x, b.y + b.r);
+    ctx.lineTo(b.x, b.y + b.r + 10);
+    ctx.stroke();
+
+    // جسم البالون
+    ctx.fillStyle = b.color;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI*2);
+    ctx.fill();
+
+    // تحريك البالون للأسفل
+    b.y -= b.speed;
+    if(b.y + b.r < 0){
+        b.y = canvas.height+ b.r; // إعادة إلى الأعلى
+        b.x = rand(0, canvas.width);
+    }
+});
+
+    requestAnimationFrame(draw);
+}
+
+draw();
+</script>
+</body>
+</html>
